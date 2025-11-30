@@ -1,0 +1,58 @@
+[
+  {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "Flight Delays Mini-Project",
+    "section": "",
+    "text": "Commercial air travel is built on tight schedules.\nEven small delays can cascade across airports, airlines, and passengers.\nIn this mini-project I analyze one month of U.S. domestic flight data\n(February 2018, DOT On-Time Performance dataset) to answer a few practical questions:\n\nWhich airlines suffer the longest departure delays?\nHow busy is each day of the week?\nWhich airports are the worst for delays?\nWhat do cancellation patterns look like?\nHow many flights operate each day, compared with the previous three days?\n\nThe goal is not to build a full predictive model, but to use SQL + simple visualization to tell a clear, data-driven story about punctuality in this month.\n\n\nAll queries are run on a fact table al_perf (~520k rows) plus five dimension tables:\n\nL_AIRLINE_ID – airline codes and names\n\nL_AIRPORT / L_AIRPORT_ID – airport codes and names\n\nL_DISTANCE_GROUP_250 – distance groups (not heavily used here)\n\nL_WEEKDAYS – mapping from weekday code to weekday name\n\nL_CANCELATION – cancellation reasons (A, B, C, D)\n\nThe CSV files under the data/ folder in this website are the exported results of each SQL query (one CSV per question).\nOn this page I load those CSVs with Python and build small tables/plots to tell the story."
+  },
+  {
+    "objectID": "index.html#data-overview",
+    "href": "index.html#data-overview",
+    "title": "Flight Delays Mini-Project",
+    "section": "",
+    "text": "All queries are run on a fact table al_perf (~520k rows) plus five dimension tables:\n\nL_AIRLINE_ID – airline codes and names\n\nL_AIRPORT / L_AIRPORT_ID – airport codes and names\n\nL_DISTANCE_GROUP_250 – distance groups (not heavily used here)\n\nL_WEEKDAYS – mapping from weekday code to weekday name\n\nL_CANCELATION – cancellation reasons (A, B, C, D)\n\nThe CSV files under the data/ folder in this website are the exported results of each SQL query (one CSV per question).\nOn this page I load those CSVs with Python and build small tables/plots to tell the story."
+  },
+  {
+    "objectID": "index.html#visualizing-the-weekly-pattern",
+    "href": "index.html#visualizing-the-weekly-pattern",
+    "title": "Flight Delays Mini-Project",
+    "section": "Visualizing the Weekly Pattern",
+    "text": "Visualizing the Weekly Pattern\n\nimport pandas as pd\nimport matplotlib.pyplot as plt\n\nq3 = pd.read_csv(\"data/q3_weekday_rank.csv\")\nq3_sorted = q3.sort_values(by=\"RankByFlights\", ascending=True)\n\nplt.figure(figsize=(10,6))\nplt.bar(q3_sorted[\"Weekday\"], q3_sorted[\"NumFlights\"])\n\nplt.xlabel(\"Day of Week\")\nplt.ylabel(\"Number of Flights\")\nplt.title(\"Flights by Weekday\")\nplt.xticks(rotation=45)\n\nplt.tight_layout()\nplt.show()\n\nq3_sorted\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nWeekday\nNumFlights\nRankByFlights\n\n\n\n\n0\nFriday\n79256\n1\n\n\n1\nThursday\n78710\n2\n\n\n2\nMonday\n78674\n3\n\n\n3\nWednesday\n76083\n4\n\n\n4\nTuesday\n75610\n5\n\n\n5\nSunday\n71063\n6\n\n\n6\nSaturday\n61373\n7\n\n\n\n\n\n\n\nThe bar chart clearly shows the weekly seasonality:\ntraffic increases toward the end of the workweek and drops sharply on Saturday."
+  },
+  {
+    "objectID": "index.html#interpretation-operational-insights",
+    "href": "index.html#interpretation-operational-insights",
+    "title": "Flight Delays Mini-Project",
+    "section": "Interpretation & Operational Insights",
+    "text": "Interpretation & Operational Insights\nThe weekday pattern reflects broader aviation demand cycles:\n\nBusiness travel boosts weekday volume\nMonday through Thursday traffic is heavily influenced by corporate travel patterns.\nFriday peak = dual demand\nFriday combines business travelers returning home and leisure travelers starting weekend trips.\nSaturday low = minimal business demand\nBusiness travel almost disappears on Saturdays.\n\nOperational implications for airlines and airports:\n\nCrew scheduling must be heavier Thu–Fri.\n\nGate/slot management becomes more congested on Fridays.\n\nDelay propagation risk is highest on busy days.\n\nRevenue management often prices Friday flights higher."
+  },
+  {
+    "objectID": "index.html#why-friday-is-the-busiest-day-industry-explanation",
+    "href": "index.html#why-friday-is-the-busiest-day-industry-explanation",
+    "title": "Flight Delays Mini-Project",
+    "section": "Why Friday Is the Busiest Day — Industry Explanation",
+    "text": "Why Friday Is the Busiest Day — Industry Explanation\nFriday’s dominance follows a consistent aviation logic:\n\nBusiness travelers return home toward the weekend.\n\nLeisure travelers start weekend trips Friday afternoon/night.\n\nHigher slot utilization as airlines maximize rotations before weekend leisure schedules.\n\nAvoiding Friday cancellations, since they cause severe passenger disruption.\n\nCrew repositioning before weekend-heavy leisure routes.\n\nFriday combines every category of demand, making it the natural weekly peak."
+  },
+  {
+    "objectID": "index.html#advanced-visualization-line-chart-with-rank-annotation",
+    "href": "index.html#advanced-visualization-line-chart-with-rank-annotation",
+    "title": "Flight Delays Mini-Project",
+    "section": "Advanced Visualization: Line Chart with Rank Annotation",
+    "text": "Advanced Visualization: Line Chart with Rank Annotation\n\nimport pandas as pd\nimport matplotlib.pyplot as plt\n\nq3 = pd.read_csv(\"data/q3_weekday_rank.csv\")\nq3_sorted = q3.sort_values(by=\"RankByFlights\")\n\nplt.figure(figsize=(12,6))\n\nplt.plot(q3_sorted[\"Weekday\"], q3_sorted[\"NumFlights\"], marker=\"o\")\n\nfor i, row in q3_sorted.iterrows():\n    plt.text(row[\"Weekday\"], row[\"NumFlights\"] + 300,\n             f\"Rank {row['RankByFlights']}\",\n             ha='center', fontsize=10)\n\nplt.xlabel(\"Day of Week\")\nplt.ylabel(\"Number of Flights\")\nplt.title(\"Weekday Flight Volume with Rank Annotations\")\nplt.grid(True, linestyle=\"--\", alpha=0.5)\nplt.xticks(rotation=45)\n\nplt.tight_layout()\nplt.show()"
+  },
+  {
+    "objectID": "index.html#a.-are-there-any-cancelled-flights",
+    "href": "index.html#a.-are-there-any-cancelled-flights",
+    "title": "Flight Delays Mini-Project",
+    "section": "6a. Are there any cancelled flights?",
+    "text": "6a. Are there any cancelled flights?\n\nimport pandas as pd\n\nq6a = pd.read_csv(\"data/q6a_cancelled_flights_count.csv\")\nq6a\n\n\n\n\n\n\n\n\nNumCancelledFlights\n\n\n\n\n0\n8976\n\n\n\n\n\n\n\nEven though cancellations represent a small share of all operations, each one can cause large downstream effects (missed connections, crew misalignment, and aircraft repositioning problems).\n\nInterpretation\nA measurable number of flights were cancelled during this month. Even small cancellation counts deserve attention because cancellations typically affect:\n\nhundreds of passengers at a time,\nentire sequences of scheduled flights for a single aircraft,\nstaffing and crew legality constraints."
+  },
+  {
+    "objectID": "index.html#b.-most-common-cancellation-reason-by-departure-airport",
+    "href": "index.html#b.-most-common-cancellation-reason-by-departure-airport",
+    "title": "Flight Delays Mini-Project",
+    "section": "6b. Most common cancellation reason by departure airport",
+    "text": "6b. Most common cancellation reason by departure airport\nEach cancellation is labeled with a reason code (A/B/C/D), stored in the L_CANCELATION dimension table.\n\nq6b = pd.read_csv(\"data/q6b_most_common_cancel_reason.csv\")\nq6b.head()\n\n\n\n\n\n\n\n\nAirportName\nCancelReason\nNumCancelled\n\n\n\n\n0\nChicago, IL: Chicago O'Hare International\nWeather\n716\n\n\n1\nChicago, IL: Chicago Midway International\nWeather\n568\n\n\n2\nDallas/Fort Worth, TX: Dallas/Fort Worth Inter...\nWeather\n372\n\n\n3\nDetroit, MI: Detroit Metro Wayne County\nWeather\n288\n\n\n4\nNew York, NY: LaGuardia\nWeather\n143\n\n\n\n\n\n\n\nEach row reports:\n\nAirport name\n\nDominant cancellation reason (Weather / Carrier / NAS / Security)\n\nNumber of cancellations with that reason\n\n\nPatterns observed\n\nMany large U.S. airports show weather as the dominant cancellation source, which is typical during winter months.\nSome airports exhibit more carrier-related cancellations (maintenance or crew-related issues).\nNAS (National Airspace System) cancellations indicate broader systemwide congestion, often due to:\n\nATC restrictions,\ntraffic management initiatives,\nor en-route weather events.\n\n\n\n\n(Optional) Visual: Cancellation reasons by airport\n\nimport matplotlib.pyplot as plt\n\ntop_cancel = q6b.sort_values(by=\"NumCancelled\", ascending=False).head(10)\n\nplt.figure(figsize=(10,6))\nplt.barh(top_cancel[\"AirportName\"], top_cancel[\"NumCancelled\"])\nplt.title(\"Top Airports by Cancellation Count\")\nplt.xlabel(\"Number of Cancellations\")\nplt.gca().invert_yaxis()\nplt.tight_layout()\nplt.show()\n\n\n\n\n\n\n\n\nThis bar chart highlights which airports experience the heaviest cancellation burden, offering a starting point for operational risk analysis."
+  }
+]

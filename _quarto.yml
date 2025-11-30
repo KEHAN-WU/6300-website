@@ -1,0 +1,22 @@
+project:
+  type: website
+  output-dir: docs
+
+website:
+  title: "Flight Delays Mini-Project"
+  navbar:
+    left:
+      - href: index.qmd
+        text: Home
+
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-depth: 2
+    page-layout: full
+    smooth-scroll: true
+    number-sections: false
+    df-print: kable
+    code-copy: true
+    code-overflow: wrap

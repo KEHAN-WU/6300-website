@@ -1,0 +1,619 @@
+---
+title: "Flight Delays Mini-Project"
+subtitle: "Airline On-Time Performance – Feb 2018"
+author: "Kehan Wu"
+format:
+  html:
+    toc: true
+    toc-depth: 2
+    page-layout: full
+    code-fold: false
+---
+
+
+# Introduction
+
+Commercial air travel is built on tight schedules.  
+Even small delays can cascade across airports, airlines, and passengers.
+
+In this mini-project I analyze one month of U.S. domestic flight data  
+(**February 2018**, DOT On-Time Performance dataset) to answer a few practical
+questions:
+
+- Which airlines suffer the longest departure delays?
+- How busy is each day of the week?
+- Which airports are the worst for delays?
+- What do cancellation patterns look like?
+- How many flights operate each day, compared with the previous three days?
+
+The goal is not to build a full predictive model, but to use **SQL + simple
+visualization** to tell a clear, data-driven story about punctuality in this
+month.
+
+## Data Overview
+
+All queries are run on a fact table **`al_perf`** (~520k rows) plus five
+dimension tables:
+
+- `L_AIRLINE_ID` – airline codes and names  
+- `L_AIRPORT` / `L_AIRPORT_ID` – airport codes and names  
+- `L_DISTANCE_GROUP_250` – distance groups (not heavily used here)  
+- `L_WEEKDAYS` – mapping from weekday code to weekday name  
+- `L_CANCELATION` – cancellation reasons (A, B, C, D)
+
+The CSV files under the `data/` folder in this website are the exported results
+of each SQL query (one CSV per question).  
+On this page I load those CSVs with Python and build small tables/plots to tell
+the story.
+
+---
+
+# 1. Who has the worst departure delays?
+
+| Item              | Description                                                |
+|-------------------|------------------------------------------------------------|
+| Question          | Which airline experiences the **single worst departure delay**? |
+| Metric            | Maximum departure delay (minutes) per airline              |
+| Data Slice        | February 2018, U.S. domestic flights                       |
+| Headline Insight  | One **Hawaiian Airlines (HA)** flight was delayed **2,482 minutes** (> 41 hours). |
+
+Here I look at **maximum departure delay per airline** in February 2018.
+
+```{python}
+import pandas as pd
+
+q1 = pd.read_csv("data/q1_max_departure_delay.csv")
+
+
+q1_sorted = q1.sort_values(by="MaxDepartureDelay")
+
+q1_sorted
+
+```
+
+The table above reports, for each airline, the **largest departure delay
+(measured in minutes)** observed in my assigned month.
+
+Key observations:
+
+- Most airlines experience at least one **extreme delay**, often in the range of
+  several hundred minutes.
+- These outliers are usually due to major disruptions: maintenance issues,
+  severe weather, crew problems, or air-traffic restrictions.
+
+I then highlight the single **worst case** in the dataset:
+
+```{python}
+
+
+# take the single worst departure delay from q1_sorted
+worst_flight = q1_sorted.tail(1)
+worst_flight
+
+
+```
+In my assigned month, the single worst case is a flight operated by 
+**Hawaiian Airlines (HA)** with a departure delay of about **2,482 minutes**,  
+which is more than **41 hours**. At that point, this is effectively a next-day (or
+next-two-days) departure rather than a normal operational delay.
+
+
+---
+
+# 2. Do airlines ever leave *too early*?
+
+| Item              | Description                                                |
+|-------------------|------------------------------------------------------------|
+| Question          | Do we observe any **negative departure delays** (early departures)? |
+| Metric            | Minimum / earliest recorded departure delay per airline    |
+| Data Slice        | February 2018                                              |
+| Headline Insight  | All reported `DepDelay` values are **≥ 0**, so **no early departures** appear in the data. |
+
+Next I check **early departures**, defined as negative departure delay
+(`DepDelay < 0`).
+
+```{python}
+
+import pandas as pd
+
+q2 = pd.read_csv("data/q2_max_early_departure.csv")
+
+# Sort (all values are zero)
+q2_sorted = q2.sort_values(by="MaxEarlyDepartureMinutes")
+q2_sorted
+
+```
+
+Because all values are zero, the figure below simply confirms that no negative delays exist:
+
+```{python}
+import matplotlib.pyplot as plt
+
+# All values = 0 → use a clean explanatory figure
+plt.figure(figsize=(8,4))
+plt.text(0.5, 0.5, "No Early Departures Detected\n(All values = 0)", 
+         ha='center', va='center', fontsize=16)
+plt.axis('off')
+plt.title("Early Departure Distribution")
+plt.show()
+```
+
+In my February 2018 slice:
+
+- All reported `DepDelay` values are **greater than or equal to zero**.  
+- This means I observe **no flights** marked as “early” in the dataset.
+
+In practice, airlines occasionally push back a few minutes ahead of schedule,
+but very small early departures are often recorded as **0 minutes** in the DOT
+On-Time Reporting system. Combined with the fact that U.S. carriers operate
+under strict gate, boarding, and slot regulations, **significant early
+departures are extremely rare** both in real-world operations and in reported
+data.
+
+---
+
+# 3. Which weekday is the busiest?
+
+| Item              | Description                                                |
+|-------------------|------------------------------------------------------------|
+| Question          | Which **day of the week** has the highest flight volume?  |
+| Metric            | Total number of flights per weekday (`NumFlights`)        |
+| Data Slice        | February 2018                                              |
+| Headline Insight  | **Friday** is the busiest day, followed by **Thursday**; **Saturday** is the quietest. |
+
+Here I aggregate the total number of flights by **day of the week**, using  
+`L_WEEKDAYS` to map weekday codes to weekday names.
+
+```{python}
+import pandas as pd
+
+q3 = pd.read_csv("data/q3_weekday_rank.csv")
+q3_sorted = q3.sort_values(by="RankByFlights", ascending=True)
+
+q3_sorted
+```
+
+`NumFlights` is the total number of flights on each weekday in February 2018.  
+`RankByFlights = 1` indicates the **busiest** day.
+
+Based on the table:
+
+- **Friday** is the busiest travel day of the week.  
+- **Thursday** follows closely, showing a strong buildup toward the weekend.  
+- **Saturday** is the quietest day.  
+- Sunday and Monday fall in the middle, matching typical U.S. domestic travel patterns.
+
+---
+
+## Visualizing the Weekly Pattern
+
+```{python}
+import pandas as pd
+import matplotlib.pyplot as plt
+
+q3 = pd.read_csv("data/q3_weekday_rank.csv")
+q3_sorted = q3.sort_values(by="RankByFlights", ascending=True)
+
+plt.figure(figsize=(10,6))
+plt.bar(q3_sorted["Weekday"], q3_sorted["NumFlights"])
+
+plt.xlabel("Day of Week")
+plt.ylabel("Number of Flights")
+plt.title("Flights by Weekday")
+plt.xticks(rotation=45)
+
+plt.tight_layout()
+plt.show()
+
+q3_sorted
+```
+
+The bar chart clearly shows the weekly seasonality:  
+traffic increases toward the end of the workweek and drops sharply on Saturday.
+
+---
+
+## Interpretation & Operational Insights
+
+The weekday pattern reflects broader **aviation demand cycles**:
+
+- **Business travel boosts weekday volume**  
+  Monday through Thursday traffic is heavily influenced by corporate travel patterns.
+
+- **Friday peak = dual demand**  
+  Friday combines *business travelers returning home* **and** *leisure travelers starting weekend trips*.
+
+- **Saturday low = minimal business demand**  
+  Business travel almost disappears on Saturdays.
+
+Operational implications for airlines and airports:
+
+- **Crew scheduling** must be heavier Thu–Fri.  
+- **Gate/slot management** becomes more congested on Fridays.  
+- **Delay propagation risk** is highest on busy days.  
+- **Revenue management** often prices Friday flights higher.
+
+---
+
+## Why Friday Is the Busiest Day — Industry Explanation
+
+Friday’s dominance follows a consistent aviation logic:
+
+1. **Business travelers return home** toward the weekend.  
+2. **Leisure travelers** start weekend trips Friday afternoon/night.  
+3. **Higher slot utilization** as airlines maximize rotations before weekend leisure schedules.  
+4. **Avoiding Friday cancellations**, since they cause severe passenger disruption.  
+5. **Crew repositioning** before weekend-heavy leisure routes.
+
+Friday combines **every category of demand**, making it the natural weekly peak.
+
+---
+
+## Advanced Visualization: Line Chart with Rank Annotation
+
+```{python}
+import pandas as pd
+import matplotlib.pyplot as plt
+
+q3 = pd.read_csv("data/q3_weekday_rank.csv")
+q3_sorted = q3.sort_values(by="RankByFlights")
+
+plt.figure(figsize=(12,6))
+
+plt.plot(q3_sorted["Weekday"], q3_sorted["NumFlights"], marker="o")
+
+for i, row in q3_sorted.iterrows():
+    plt.text(row["Weekday"], row["NumFlights"] + 300,
+             f"Rank {row['RankByFlights']}",
+             ha='center', fontsize=10)
+
+plt.xlabel("Day of Week")
+plt.ylabel("Number of Flights")
+plt.title("Weekday Flight Volume with Rank Annotations")
+plt.grid(True, linestyle="--", alpha=0.5)
+plt.xticks(rotation=45)
+
+plt.tight_layout()
+plt.show()
+```
+
+# 4. Which airport has the worst average departure delay?
+
+| Item              | Description                                                |
+|-------------------|------------------------------------------------------------|
+| Question          | Which **departure airport** has the **worst average delay**? |
+| Metric            | Average departure delay (minutes), early/on-time treated as 0 |
+| Data Slice        | February 2018                                              |
+| Headline Insight  | **Pago Pago International (PPG)** shows an average delay of ~**338 minutes**, heavily influenced by its remote location and low traffic volume. |
+
+Now I move from airlines to **airports**.  
+For each departure airport, I compute the **average departure delay**, treating
+early or on-time departures as 0 minutes (not negative).
+
+```{python}
+import pandas as pd
+
+q4 = pd.read_csv("data/q4_worst_airport_avg_delay.csv")
+
+q4
+```
+
+The SQL query returns the **single worst-performing airport** in my February
+2018 dataset:
+
+- **AirportName** – full airport name  
+- **AirportCode** – IATA airport code  
+- **AvgDepartureDelay** – average departure delay in minutes
+
+In this slice of data, the worst airport is:
+
+- **Pago Pago International Airport (PPG)**  
+- **Average departure delay ≈ 338 minutes (~5.6 hours)**
+
+### Interpretation & Operational Insight
+
+This result is not surprising once we consider the operational context:
+
+- Pago Pago is a **remote airport in American Samoa**, exposed to  
+  **tropical weather**, limited infrastructure, and low staffing levels.
+- When disruptions occur, airlines have **few recovery options**  
+  (no replacement aircraft, limited maintenance capacity).
+- Weather volatility in the region can ground flights for extended periods,
+  pushing up the monthly average.
+
+### Why this matters
+
+For remote airports like PPG:
+
+- A single severe operational disruption can **inflate the monthly average delay**
+  because the airport handles **very few flights**.
+- This illustrates an important analytical concept:  
+  **low-volume airports can appear extremely “worst” due to small denominators.**
+
+From a passenger perspective, PPG is the airport where you are most likely to
+experience a late departure in February 2018.
+
+
+
+# 5. For each airline, where is its worst airport?
+
+| Item              | Description                                                |
+|-------------------|------------------------------------------------------------|
+| Question          | For each airline, at which **airport** does it perform the worst? |
+| Metric            | Average departure delay per airline–airport pair          |
+| Data Slice        | February 2018                                              |
+| Headline Insight  | Many airlines have a small number of **“problem airports”**, which are prime targets for operational improvement. |
+
+Delays are often **context-specific**: an airline may perform well overall but
+struggle at one or two particular airports. To capture this, I calculate,
+**for each airline**, the airport where it has the **highest average departure delay**.
+
+```{python}
+import pandas as pd
+
+q5 = pd.read_csv("data/q5_airline_worst_airport.csv")
+q5.head()
+```
+
+Each row reports:
+
+- Airline name  
+- Name and code of its **worst-performing airport**  
+- The **average departure delay (minutes)** at that airport
+
+### Key Insights
+
+- Some carriers clearly have **problem hubs**, where delays systematically
+  accumulate. These locations often involve:
+  - congested runways,
+  - tight turnaround schedules,
+  - limited gate availability,
+  - or weather-prone regions.
+
+- Other airlines show relatively **flat performance** across airports, suggesting
+  strong operational consistency.
+
+- This table is ideal for **targeted operational intervention**. If an airline
+  repeatedly experiences long delays at one airport, that airport becomes the
+  highest-ROI place to deploy:
+  - additional ground crews,  
+  - revised scheduling buffers,  
+  - equipment upgrades,  
+  - or process audits.
+
+### (Optional) Visual: "Worst airport per airline"
+
+```{python}
+import matplotlib.pyplot as plt
+
+q5_sorted = q5.sort_values(by="AvgDepartureDelay", ascending=False)
+
+plt.figure(figsize=(10,6))
+plt.barh(q5_sorted["Airline"], q5_sorted["AvgDepartureDelay"])
+plt.xlabel("Average Delay (min)")
+plt.title("Worst Airport Performance by Airline")
+plt.gca().invert_yaxis()
+plt.tight_layout()
+plt.show()
+```
+
+This bar chart helps reveal which airlines experience more severe single-airport 
+bottlenecks.
+
+---
+
+
+# 6. What do cancellations look like?
+
+| Item              | Description                                                |
+|-------------------|------------------------------------------------------------|
+| Question          | How frequent are **cancellations**, and what causes them? |
+| Metrics           | Total cancelled flights; dominant cancellation reason per airport |
+| Data Slice        | February 2018                                              |
+| Headline Insight  | Cancellations exist but are relatively rare; **weather** dominates at many hubs, while some airports show more **carrier** or **NAS**-related issues. |
+
+Delays are only part of the story — cancelled flights create even more severe
+disruptions for passengers and revenue systems. Here I take a closer look at
+the cancellation patterns in February 2018.
+
+## 6a. Are there any cancelled flights?
+
+```{python}
+import pandas as pd
+
+q6a = pd.read_csv("data/q6a_cancelled_flights_count.csv")
+q6a
+```
+
+Even though cancellations represent a small share of all operations, each one
+can cause large downstream effects (missed connections, crew misalignment, and
+aircraft repositioning problems).
+
+### Interpretation
+
+A measurable number of flights were cancelled during this month. Even small
+cancellation counts deserve attention because cancellations typically affect:
+
+- hundreds of passengers at a time,
+- entire sequences of scheduled flights for a single aircraft,
+- staffing and crew legality constraints.
+
+---
+
+## 6b. Most common cancellation reason by departure airport
+
+Each cancellation is labeled with a reason code (A/B/C/D), stored in the
+`L_CANCELATION` dimension table.
+
+```{python}
+q6b = pd.read_csv("data/q6b_most_common_cancel_reason.csv")
+q6b.head()
+```
+
+Each row reports:
+
+- Airport name  
+- Dominant cancellation reason (Weather / Carrier / NAS / Security)  
+- Number of cancellations with that reason
+
+### Patterns observed
+
+- Many large U.S. airports show **weather** as the dominant cancellation source,
+  which is typical during winter months.
+- Some airports exhibit more **carrier-related cancellations** (maintenance or
+  crew-related issues).
+- **NAS (National Airspace System)** cancellations indicate broader systemwide
+  congestion, often due to:
+  - ATC restrictions,
+  - traffic management initiatives,
+  - or en-route weather events.
+
+### (Optional) Visual: Cancellation reasons by airport
+
+```{python}
+import matplotlib.pyplot as plt
+
+top_cancel = q6b.sort_values(by="NumCancelled", ascending=False).head(10)
+
+plt.figure(figsize=(10,6))
+plt.barh(top_cancel["AirportName"], top_cancel["NumCancelled"])
+plt.title("Top Airports by Cancellation Count")
+plt.xlabel("Number of Cancellations")
+plt.gca().invert_yaxis()
+plt.tight_layout()
+plt.show()
+```
+
+This bar chart highlights which airports experience the **heaviest cancellation
+burden**, offering a starting point for operational risk analysis.
+
+
+
+---
+
+# 7. How many flights per day, relative to the previous 3 days?
+
+| Item              | Description                                                |
+|-------------------|------------------------------------------------------------|
+| Question          | How does **daily traffic** compare to a short-term baseline? |
+| Metric            | Daily flights (`NumFlights`) vs **3-day moving average**   |
+| Data Slice        | February 2018                                              |
+| Headline Insight  | Clear **weekly seasonality** and several days that deviate from the 3-day baseline, flagging potential weather or operational events. |
+
+To analyze overall traffic patterns, I look at the **daily number of flights** 
+and compare each day with a **3-day moving average** of the previous days.  
+This smoothing highlights meaningful deviations that raw counts might hide.
+
+```{python}
+import pandas as pd
+
+q7 = pd.read_csv("data/q7_prev3day_avg_flights.csv")
+q7.head()
+```
+
+The dataset reports:
+
+- **FlightDay** – calendar date  
+- **NumFlights** – number of flights on that day  
+- **AvgFlightsPrev3Days** – average of the previous three days  
+  (acts as a short-term “expected baseline”)
+
+### Visualization: Daily Flights vs 3-Day Rolling Average
+
+```{python}
+import pandas as pd
+import matplotlib.pyplot as plt
+
+q7 = pd.read_csv("data/q7_prev3day_avg_flights.csv")
+
+# Convert "NULL" strings to NaN
+q7 = q7.replace("NULL", pd.NA)
+
+# Convert data types
+q7["FlightDay"] = pd.to_datetime(q7["FlightDay"], errors="coerce")
+q7["NumFlights"] = pd.to_numeric(q7["NumFlights"], errors="coerce")
+q7["AvgFlightsPrev3Days"] = pd.to_numeric(q7["AvgFlightsPrev3Days"], errors="coerce")
+
+plt.figure(figsize=(12,6))
+
+plt.plot(q7["FlightDay"], q7["NumFlights"], label="Daily Flights", linewidth=2)
+plt.plot(q7["FlightDay"], q7["AvgFlightsPrev3Days"], 
+         label="3-Day Moving Average", linestyle="--", linewidth=2)
+
+plt.xlabel("Date")
+plt.ylabel("Number of Flights")
+plt.title("Daily Flights vs 3-Day Rolling Average — Feb 2018")
+plt.legend()
+plt.grid(True)
+plt.tight_layout()
+plt.show()
+```
+
+### Interpretation
+
+- The daily curve exhibits **weekly seasonality**, with lower flight counts on
+  **Saturdays** and higher counts toward the end of the work week.
+- Days that spike *above* the 3-day moving average often reflect:
+  - catch-up operations after prior delays,
+  - holiday or event-driven peaks.
+- Days that dip *below* the average may indicate:
+  - storms or severe weather events,
+  - large-scale cancellations,
+  - regional ATC (Air Traffic Control) constraints.
+
+Even this simple moving average is effective in surfacing **unusual operational days**
+that deserve deeper investigation in the raw data.
+
+
+---
+
+
+# Conclusion
+
+| Aspect                | Main Takeaway                                                                 |
+|-----------------------|-------------------------------------------------------------------------------|
+| Extreme Delays        | Rare but can exceed **40 hours**, effectively destroying the original schedule. |
+| Weekly Pattern        | **Fridays/Thursdays** are busiest; **Saturdays** are much quieter.           |
+| Airport Hotspots      | A few airports (e.g., **PPG**) show very high average delays.                |
+| Airline–Airport Pairs | Some carriers have clear **problem airports** that concentrate delays.       |
+| Cancellations         | Weather and NAS drive many cancellations, with strong airport-level patterns. |
+| System-Level Volume   | 3-day moving average reveals weekly cycles and unusual operational days.     |
+
+Using a month of DOT On-Time Performance data and a set of SQL queries,  
+I built a compact diagnostic view of **punctuality** in the U.S. air transport
+system for February 2018.
+
+### Key Findings
+
+- **Extreme departure delays**, while rare, can exceed 40 hours and represent
+  major operational failures.
+- **Fridays and Thursdays** are consistently the busiest travel days;  
+  **Saturdays** show the lowest volume.
+- Several **airports** stand out as persistent delay hotspots, often due to  
+  weather, congestion, or runway constraints.
+- Some airlines show specific **problem airports**, suggesting targeted 
+  opportunities for operational improvement.
+- **Cancellations** are not evenly distributed; weather dominates at many major
+  hubs, while others show more carrier-related or NAS-related issues.
+- A simple **3-day rolling average** effectively captures system-level trends
+  and highlights unusual days — a valuable tool for daily operations monitoring.
+
+### What this project shows
+
+This mini-project demonstrates how much insight can be extracted with:
+
+1. A clean relational schema (fact table + dimensions)  
+2. Pure SQL for data extraction and transformation  
+3. Lightweight Python plots integrated into a Quarto website
+
+### Future Extensions
+
+If expanded, the analysis could include:
+
+- Predictive models that estimate delay risk by **route, airline, airport, and time-of-day**
+- Quantifying the **cost impact** of long delays vs cancellations
+- Detecting structural inefficiencies at recurrent delay hotspots
+- Building a real-time dashboard for operational monitoring
+
+Together, these analyses would support both strategic planning and day-to-day
+decision-making for airlines, airports, and transportation agencies.

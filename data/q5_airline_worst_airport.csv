@@ -1,0 +1,19 @@
+Airline,AirportName,AirportCode,AvgDepartureDelay
+"Hawaiian Airlines Inc.: HA","Pago Pago, TT: Pago Pago International",PPG,337.875
+"SkyWest Airlines Inc.: OO","West Palm Beach/Palm Beach, FL: Palm Beach International",PBI,210.21428571428572
+"Allegiant Air: G4","Owensboro, KY: Owensboro Daviess County Regional",OWB,184.25
+"Endeavor Air Inc.: 9E","Harlingen/San Benito, TX: Valley International",HRL,103.5
+"Republic Airline: YX","Salt Lake City, UT: Salt Lake City International",SLC,90.5
+"ExpressJet Airlines LLC: EV","Scranton/Wilkes-Barre, PA: Wilkes Barre Scranton International",AVP,71.46153846153847
+"United Air Lines Inc.: UA","Eagle, CO: Eagle County Regional",EGE,63.220588235294116
+"Mesa Airlines Inc.: YV","Sioux Falls, SD: Joe Foss Field",FSD,60.92857142857143
+"Delta Air Lines Inc.: DL","Evansville, IN: Evansville Regional",EVV,59.5
+"American Airlines Inc.: AA","Eagle, CO: Eagle County Regional",EGE,52.308510638297875
+"Frontier Airlines Inc.: F9","Pittsburgh, PA: Pittsburgh International",PIT,43.916666666666664
+"Envoy Air: MQ","Detroit, MI: Detroit Metro Wayne County",DTW,41.33644859813084
+"PSA Airlines Inc.: OH","Newark, NJ: Newark Liberty International",EWR,39.333333333333336
+"JetBlue Airways: B6","Phoenix, AZ: Phoenix Sky Harbor International",PHX,34.857142857142854
+"Spirit Air Lines: NK","Phoenix, AZ: Phoenix Sky Harbor International",PHX,31.345238095238095
+"Virgin America: VX","Kona, HI: Ellison Onizuka Kona International at Keahole",KOA,25.821428571428573
+"Alaska Airlines Inc.: AS","Minneapolis, MN: Minneapolis-St Paul International",MSP,22.714285714285715
+"Southwest Airlines Co.: WN","Phoenix, AZ: Phoenix Sky Harbor International",PHX,19.62086457873842
